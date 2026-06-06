@@ -1,0 +1,23 @@
+# Secrets
+.env
+
+# OS / editor
+.DS_Store
+.claude/
+.cursor/
+
+# Python venv
+hackathon/
+
+# Model checkpoints / large artifacts
+lightning_ckpts/
+send/
+*.pkl
+*.ckpt
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/

@@ -1,0 +1,66 @@
+document:
+  dsl: "1.0.0"
+  name: "MCP Synthetic Data Generator"
+  version: "0.1.0"
+
+agents:
+  Synthetic_Data_Generator: ""
+functions:
+  parse_mcp_methods: ""
+  assemble_jsonl: ""
+
+chat_hints: |
+  I generate synthetic fine-tuning data from MCP tool definitions. Upload a JSON file
+  following the standard MCP tools schema (each tool has name, description, inputSchema),
+  and tell me how many pairs per method you want (default 10). I produce a downloadable
+  JSONL file of natural-language query -> tool-call training examples, one per line.
+
+input:
+  file:
+    type: string
+    required: true
+    description: "Storage reference to the uploaded MCP tools JSON file (e.g. 'default/methods.json')"
+  pairs_per_method:
+    type: number
+    required: false
+    description: "How many synthetic query->tool-call pairs to generate per MCP method"
+    default: 10
+
+steps:
+  parse:
+    call: function
+    function: parse_mcp_methods
+    input:
+      file: ${input.file}
+    output: parsed
+
+  generate:
+    call: for_each
+    items: ${steps.parse.output.methods}
+    as: method
+    max_iterations: 200
+    after: [parse]
+    do:
+      gen_pairs:
+        call: agent
+        agent: Synthetic_Data_Generator
+        input_template: |
+          MCP tool definition (standard MCP tools schema):
+          ${input.method}
+
+          Generate exactly ${input.pairs_per_method} synthetic training pairs for THIS tool only.
+          Return ONLY the JSON array described in your instructions.
+        output: pairs
+    output: all_pairs
+
+  assemble:
+    call: function
+    function: assemble_jsonl
+    input:
+      results: ${steps.generate.output}
+      file: ${input.file}
+    after: [generate]
+    output: assembled
+
+output:
+  result: ${steps.assemble.output}
